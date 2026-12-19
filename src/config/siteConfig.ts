@@ -25,6 +25,7 @@ export const siteConfig = {
 
   contact: {
     email: 'kushal@rudheeras.com',
+    contactDesignation: 'Managing Director',
     emailIsPlaceholder: false,
     phone: '+91 81500 00910',
     phoneIsPlaceholder: false,

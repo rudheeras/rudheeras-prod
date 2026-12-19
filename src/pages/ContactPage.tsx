@@ -421,6 +421,11 @@ export function ContactPage({ products, preselectedProduct = '' }: ContactPagePr
                       >
                         {siteConfig.contact.email}
                       </a>
+                      {siteConfig.contact.contactDesignation && (
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          {siteConfig.contact.contactDesignation}
+                        </p>
+                      )}
                     </div>
                   </div>
 

@@ -116,6 +116,11 @@ export function Footer({ products, onNavigate }: FooterProps) {
                 >
                   {siteConfig.contact.email}
                 </a>
+                {siteConfig.contact.contactDesignation && (
+                  <p className="text-xs text-neutral-400 mt-0.5">
+                    {siteConfig.contact.contactDesignation}
+                  </p>
+                )}
                 {siteConfig.contact.emailIsPlaceholder && (
                   <span className="block text-[11px] text-neutral-500 mt-0.5">Placeholder</span>
                 )}
