@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-obsidian: #080808;
+  --color-charcoal: #171717;
+  --color-crimson: #E50914;
+  --color-mist: #A3A3A3;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #080808;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: #E50914;
+  }
+
+  :focus-visible {
+    outline: 2px solid #E50914;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes routeDash {
+  0% {
+    stroke-dashoffset: 320;
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+@keyframes subtleHeroDrift {
+  0% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+.animate-route-dash {
+  stroke-dasharray: 16 14 60 220;
+  animation: routeDash 9s linear infinite;
+}
+
+.animate-route-dash-slow {
+  stroke-dasharray: 12 18 45 240;
+  animation: routeDash 13s linear infinite reverse;
+}
+
+.animate-hero-drift {
+  animation: subtleHeroDrift 24s ease-in-out infinite alternate;
+}
+
+.reveal-base {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 650ms cubic-bezier(0.16, 1, 0.3, 1), transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-route-dash,
+  .animate-route-dash-slow,
+  .animate-hero-drift {
+    animation: none;
+  }
+  .reveal-base {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
