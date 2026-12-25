@@ -92,9 +92,8 @@ export function ManagePage({ products, onProductsChanged, onNavigate }: ManagePa
     setAuthError('');
     setAuthBusy(true);
 
-    const endpoint = status?.needsSetup ? '/api/admin/claim' : '/api/admin/login';
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
@@ -106,9 +105,7 @@ export function ManagePage({ products, onProductsChanged, onNavigate }: ManagePa
       }
       setPassword('');
       setToken(data.token);
-      setStatus((prev) =>
-        prev ? { ...prev, needsSetup: false, authenticated: true } : prev
-      );
+      setStatus((prev) => (prev ? { ...prev, authenticated: true } : prev));
     } catch {
       setAuthError('Unable to reach server. Please try again.');
     } finally {
@@ -299,52 +296,54 @@ export function ManagePage({ products, onProductsChanged, onNavigate }: ManagePa
           {!token ? (
             <div className="max-w-md mx-auto bg-white border border-neutral-300 p-8 sm:p-10">
               <h2 className="font-display font-bold text-2xl text-[#080808]">
-                {status?.needsSetup ? 'Set up admin password' : 'Sign in to manage portfolio'}
+                {status && !status.configured
+                  ? 'Portfolio Manager locked'
+                  : 'Sign in to manage portfolio'}
               </h2>
               <p className="mt-2 text-sm text-neutral-600 leading-relaxed">
-                {status?.needsSetup
-                  ? 'First-run setup: create an admin password (8+ characters) to unlock adding, editing, and removing products and reviewing buyer inquiries.'
-                  : status?.envConfigured
-                    ? 'Enter your configured ADMIN_PASSCODE to manage products and inquiries.'
-                    : 'Enter your admin password to manage products and review submitted inquiries.'}
+                {status && !status.configured
+                  ? 'Admin access is locked until ADMIN_PASSCODE is configured in your hosting environment settings (Render → Environment).'
+                  : 'Enter your permanent admin passcode to manage products and review buyer inquiries.'}
               </p>
 
-              <form onSubmit={handleAuthSubmit} className="mt-6 space-y-5">
-                {authError && (
-                  <div className="border border-[#E50914] bg-red-50 px-4 py-3 text-xs text-[#99060e]" role="alert">
-                    {authError}
+              {(!status || status.configured) && (
+                <form onSubmit={handleAuthSubmit} className="mt-6 space-y-5">
+                  {authError && (
+                    <div
+                      className="border border-[#E50914] bg-red-50 px-4 py-3 text-xs text-[#99060e]"
+                      role="alert"
+                    >
+                      {authError}
+                    </div>
+                  )}
+                  <div>
+                    <label
+                      htmlFor="admin-password"
+                      className="block text-xs font-semibold uppercase tracking-[0.08em] text-neutral-700 mb-2"
+                    >
+                      Admin Passcode
+                    </label>
+                    <input
+                      id="admin-password"
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter admin passcode"
+                      required
+                      minLength={1}
+                      autoComplete="current-password"
+                      className="w-full border border-neutral-300 focus:border-[#080808] px-4 py-3 text-sm bg-white"
+                    />
                   </div>
-                )}
-                <div>
-                  <label
-                    htmlFor="admin-password"
-                    className="block text-xs font-semibold uppercase tracking-[0.08em] text-neutral-700 mb-2"
+                  <button
+                    type="submit"
+                    disabled={authBusy}
+                    className="w-full bg-[#E50914] hover:bg-[#c80812] disabled:bg-neutral-400 text-white text-xs font-semibold uppercase tracking-[0.12em] px-6 py-3.5 transition-colors cursor-pointer"
                   >
-                    {status?.needsSetup ? 'New Admin Password' : 'Admin Password'}
-                  </label>
-                  <input
-                    id="admin-password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={status?.needsSetup ? 'Minimum 8 characters' : 'Enter password'}
-                    required
-                    minLength={status?.needsSetup ? 8 : 1}
-                    className="w-full border border-neutral-300 focus:border-[#080808] px-4 py-3 text-sm bg-white"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={authBusy}
-                  className="w-full bg-[#E50914] hover:bg-[#c80812] disabled:bg-neutral-400 text-white text-xs font-semibold uppercase tracking-[0.12em] px-6 py-3.5 transition-colors cursor-pointer"
-                >
-                  {authBusy
-                    ? 'Please wait...'
-                    : status?.needsSetup
-                      ? 'Save Admin Password'
-                      : 'Sign In'}
-                </button>
-              </form>
+                    {authBusy ? 'Please wait...' : 'Sign In'}
+                  </button>
+                </form>
+              )}
             </div>
           ) : (
             <div className="space-y-8">

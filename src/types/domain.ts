@@ -64,8 +64,7 @@ export interface InquiryInput {
 }
 
 export interface AdminStatus {
-  needsSetup: boolean;
-  envConfigured: boolean;
+  configured: boolean;
   authenticated: boolean;
   notificationEmailConfigured: boolean;
 }

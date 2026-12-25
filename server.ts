@@ -21,7 +21,6 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
-const ADMIN_PATH = path.resolve(DATA_DIR, 'admin.json');
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
@@ -29,12 +28,6 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 interface StoreData {
   products: ProductItem[];
   inquiries: BusinessInquiry[];
-}
-
-interface AdminRecord {
-  salt: string;
-  hash: string;
-  createdAt: string;
 }
 
 function ensureSafeDataPath(target: string): string {
@@ -82,36 +75,32 @@ function writeStore(data: StoreData): void {
   atomicWriteJson(STORE_PATH, data);
 }
 
-function readAdminRecord(): AdminRecord | null {
-  try {
-    const safePath = ensureSafeDataPath(ADMIN_PATH);
-    if (!fs.existsSync(safePath)) return null;
-    const raw = fs.readFileSync(safePath, 'utf8');
-    const parsed = JSON.parse(raw) as Partial<AdminRecord>;
-    if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
-      return {
-        salt: parsed.salt,
-        hash: parsed.hash,
-        createdAt: typeof parsed.createdAt === 'string' ? parsed.createdAt : new Date().toISOString(),
-      };
-    }
-    return null;
-  } catch {
-    return null;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILED_LOGINS = 8;
+const failedLoginsByIp = new Map<string, { count: number; resetAt: number }>();
+
+function checkLoginRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = failedLoginsByIp.get(ip);
+  if (!entry || now > entry.resetAt) {
+    failedLoginsByIp.delete(ip);
+    return true;
+  }
+  return entry.count < MAX_FAILED_LOGINS;
+}
+
+function recordFailedLogin(ip: string): void {
+  const now = Date.now();
+  const entry = failedLoginsByIp.get(ip);
+  if (!entry || now > entry.resetAt) {
+    failedLoginsByIp.set(ip, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    entry.count += 1;
   }
 }
 
-function hashPassword(password: string, saltHex?: string): { salt: string; hash: string } {
-  const salt = saltHex || crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return { salt, hash: derived };
-}
-
-function verifyPassword(password: string, salt: string, expectedHash: string): boolean {
-  const candidate = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHash, 'hex');
-  if (candidate.length !== expected.length) return false;
-  return crypto.timingSafeEqual(candidate, expected);
+function clearFailedLogins(ip: string): void {
+  failedLoginsByIp.delete(ip);
 }
 
 function verifyEnvPasscode(candidate: string, configured: string): boolean {
@@ -348,72 +337,46 @@ async function startServer(): Promise<void> {
     });
   });
 
-  // --- Admin Auth API (first-run claim or env passcode) ---
+  // --- Admin Auth API (strictly protected by ADMIN_PASSCODE env var; no open setup) ---
   app.get('/api/admin/status', (req, res) => {
     const envPasscode = getEnvPasscode();
-    const record = readAdminRecord();
     res.json({
-      needsSetup: !envPasscode && !record,
-      envConfigured: Boolean(envPasscode),
+      configured: Boolean(envPasscode),
       authenticated: isAuthenticated(req),
       notificationEmailConfigured: Boolean((process.env.RESEND_API_KEY || '').trim()),
     });
   });
 
-  app.post('/api/admin/claim', (req, res) => {
-    if (getEnvPasscode()) {
-      res.status(409).json({ error: 'Admin passcode is already configured via environment settings.' });
-      return;
-    }
-    if (readAdminRecord()) {
-      res.status(409).json({ error: 'Admin password has already been claimed. Please sign in.' });
-      return;
-    }
-
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    if (password.length < 8 || password.length > 128) {
-      res.status(400).json({ error: 'Choose a password between 8 and 128 characters.' });
-      return;
-    }
-
-    const { salt, hash } = hashPassword(password);
-    const record: AdminRecord = {
-      salt,
-      hash,
-      createdAt: new Date().toISOString(),
-    };
-    atomicWriteJson(ADMIN_PATH, record);
-
-    const token = createSessionToken();
-    res.status(201).json({ token });
-  });
-
   app.post('/api/admin/login', (req, res) => {
+    const envPasscode = getEnvPasscode();
+    if (!envPasscode) {
+      res.status(503).json({
+        error: 'Portfolio Manager is locked. Set ADMIN_PASSCODE in your server environment settings.',
+      });
+      return;
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkLoginRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Too many failed sign-in attempts. Please wait 15 minutes and try again.',
+      });
+      return;
+    }
+
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!password) {
-      res.status(400).json({ error: 'Please enter your admin password.' });
+      res.status(400).json({ error: 'Please enter your admin passcode.' });
       return;
     }
 
-    const envPasscode = getEnvPasscode();
-    if (envPasscode) {
-      if (!verifyEnvPasscode(password, envPasscode)) {
-        res.status(401).json({ error: 'Invalid admin passcode.' });
-        return;
-      }
-      res.json({ token: createSessionToken() });
+    if (!verifyEnvPasscode(password, envPasscode)) {
+      recordFailedLogin(clientIp);
+      res.status(401).json({ error: 'Invalid admin passcode.' });
       return;
     }
 
-    const record = readAdminRecord();
-    if (!record) {
-      res.status(409).json({ error: 'Please complete first-run admin setup first.' });
-      return;
-    }
-    if (!verifyPassword(password, record.salt, record.hash)) {
-      res.status(401).json({ error: 'Invalid admin password.' });
-      return;
-    }
+    clearFailedLogins(clientIp);
     res.json({ token: createSessionToken() });
   });
 
