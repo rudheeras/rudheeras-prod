@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /manage
 Disallow: /api/
+
+Sitemap: https://rudheeras.com/sitemap.xml

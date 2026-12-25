@@ -6,6 +6,7 @@
 export const siteConfig = {
   brand: {
     name: 'RUDHEERAS',
+    legalName: 'Rudheeras Exports Pvt Ltd',
     tagline: 'SPARDHA SAMAPTA',
     shortIntro:
       'An emerging international export and trading company focused on quality-led sourcing, dependable trade practices, and long-term global partnerships.',

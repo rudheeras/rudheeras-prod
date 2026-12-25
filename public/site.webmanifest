@@ -1,20 +1,20 @@
 {
-  "name": "RUDHEERAS",
-  "short_name": "RUDHEERAS",
-  "description": "International Export & Global Trade — SPARDHA SAMAPTA",
+  "name": "Rudheeras Exports Pvt Ltd",
+  "short_name": "Rudheeras",
+  "description": "Rudheeras Exports Pvt Ltd (SPARDHA SAMAPTA) — International Export & Global Trade.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080808",
   "theme_color": "#080808",
   "icons": [
     {
-      "src": "/favicon-192x192.png?v=2",
+      "src": "/favicon-192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/favicon-512.png?v=2",
+      "src": "/favicon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -38,47 +38,61 @@ function parseLocation(pathname: string, search: string): ParsedLocation {
   return { route: 'home' };
 }
 
-const ROUTE_META: Record<PageRoute, { title: string; description: string }> = {
+const SITE_ORIGIN = 'https://rudheeras.com';
+const SITE_NAME = 'Rudheeras Exports Pvt Ltd';
+
+const ROUTE_META: Record<PageRoute, { title: string; description: string; noindex?: boolean }> = {
   home: {
-    title: 'RUDHEERAS — International Export & Global Trade',
+    title: 'Rudheeras Exports Pvt Ltd',
     description:
-      'RUDHEERAS (SPARDHA SAMAPTA) is an emerging international export company connecting businesses with global markets through quality-focused sourcing and reliable trade partnerships.',
+      'Rudheeras Exports Pvt Ltd (SPARDHA SAMAPTA) is an international export and global trade company in Bengaluru, India, offering quality-focused sourcing and dependable export partnerships.',
   },
   about: {
-    title: 'About Us — RUDHEERAS International Export',
+    title: `About Us | ${SITE_NAME}`,
     description:
-      'Learn about RUDHEERAS, our vision, mission, core values, and transparent approach to international export trading.',
+      'Learn about Rudheeras Exports Pvt Ltd, our vision, mission, core values, and transparent approach to international export trading from Bengaluru, India.',
   },
   products: {
-    title: 'Our Export Portfolio — RUDHEERAS',
+    title: `Our Products | ${SITE_NAME}`,
     description:
-      'Explore the editable RUDHEERAS export portfolio structure and submit trade inquiries directly to our team.',
+      'Explore the Rudheeras Exports Pvt Ltd export portfolio and submit international sourcing or wholesale trade inquiries directly to our team.',
   },
   'product-detail': {
-    title: 'Portfolio Item Details — RUDHEERAS',
+    title: `Product Details | ${SITE_NAME}`,
     description:
-      'Review reference details and request a trade inquiry for this RUDHEERAS export portfolio slot.',
+      'Review export specifications and submit a business inquiry directly to Rudheeras Exports Pvt Ltd.',
   },
   process: {
-    title: 'Export Process — RUDHEERAS',
+    title: `Export Process | ${SITE_NAME}`,
     description:
-      'Discover our structured four-step workflow: Understand Requirements, Product Sourcing, Quality & Documentation, and Export Coordination.',
+      'Discover how Rudheeras Exports Pvt Ltd manages international exports: Understand Requirements, Product Sourcing, Quality & Documentation, and Export Coordination.',
   },
   why: {
-    title: 'Why Partner With Rudheeras — RUDHEERAS',
+    title: `Why Rudheeras | ${SITE_NAME}`,
     description:
-      'Quality commitment, professional communication, reliable partnerships, and a global business vision built for long-term relationships.',
+      'Why importers and distributors partner with Rudheeras Exports Pvt Ltd: quality commitment, clear communication, and long-term global trade reliability.',
   },
   contact: {
-    title: 'Contact Us — RUDHEERAS International Export',
+    title: `Contact Us | ${SITE_NAME}`,
     description:
-      'Start a business inquiry with RUDHEERAS to discuss product sourcing, export opportunities, and international partnerships.',
+      'Contact Rudheeras Exports Pvt Ltd in Yelahanka, Bengaluru for international trade inquiries, sourcing requests, and global export partnerships.',
   },
   manage: {
-    title: 'Portfolio & Inquiries Manager — RUDHEERAS',
-    description: 'Manage RUDHEERAS product portfolio entries and submitted buyer inquiries.',
+    title: `Portfolio Manager | ${SITE_NAME}`,
+    description: 'Internal portfolio and inquiries workspace for Rudheeras Exports Pvt Ltd.',
+    noindex: true,
   },
 };
+
+function setMetaTag(selector: string, attrName: string, attrValue: string, content: string): void {
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
 
 export default function App() {
   const [locationState, setLocationState] = useState<ParsedLocation>(() =>
@@ -132,23 +146,46 @@ export default function App() {
     [navigate]
   );
 
-  // Sync dynamic SEO title & meta description per page
+  // Sync dynamic SEO title, description, canonical, robots & social meta per page
   useEffect(() => {
     const meta = ROUTE_META[locationState.route];
+    const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const canonicalUrl = `${SITE_ORIGIN}${cleanPath === '/' ? '/' : cleanPath}`;
+
+    let pageTitle = meta.title;
+    let pageDescription = meta.description;
+
     if (locationState.route === 'product-detail' && locationState.slug) {
       const activeItem = products.find(
         (p) => p.slug === locationState.slug || p.id === locationState.slug
       );
       if (activeItem) {
-        document.title = `${activeItem.name} — RUDHEERAS`;
-        const desc = document.querySelector('meta[name="description"]');
-        if (desc) desc.setAttribute('content', activeItem.shortDescription);
-        return;
+        pageTitle = `${activeItem.name} | ${SITE_NAME}`;
+        pageDescription = activeItem.shortDescription;
       }
     }
-    document.title = meta.title;
-    const desc = document.querySelector('meta[name="description"]');
-    if (desc) desc.setAttribute('content', meta.description);
+
+    document.title = pageTitle;
+    setMetaTag('meta[name="description"]', 'name', 'description', pageDescription);
+    setMetaTag(
+      'meta[name="robots"]',
+      'name',
+      'robots',
+      meta.noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'
+    );
+    setMetaTag('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMetaTag('meta[property="og:description"]', 'property', 'og:description', pageDescription);
+    setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', pageDescription);
+
+    let canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
   }, [locationState, products]);
 
   const activeProduct =

@@ -162,7 +162,7 @@ export function Footer({ products, onNavigate }: FooterProps) {
               {siteConfig.brand.name} — {siteConfig.brand.tagline}
             </span>
             <span aria-hidden="true">·</span>
-            <span>&copy; {year} {siteConfig.brand.name}. All rights reserved.</span>
+            <span>&copy; {year} {siteConfig.brand.legalName}. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-5">
             <a

@@ -259,13 +259,25 @@ async function startServer(): Promise<void> {
   app.get('/sitemap.xml', (req, res) => {
     const base = resolveBaseUrl(req);
     const store = readStore();
-    const staticPaths = ['/', '/about', '/products', '/process', '/why-rudheeras', '/contact'];
-    const urls = [
-      ...staticPaths.map((p) => `${base}${p}`),
-      ...store.products.map((item) => `${base}/products/${encodeURIComponent(item.slug)}`),
+    const staticEntries = [
+      { path: '/', priority: '1.0', changefreq: 'weekly' },
+      { path: '/about', priority: '0.8', changefreq: 'monthly' },
+      { path: '/products', priority: '0.9', changefreq: 'weekly' },
+      { path: '/process', priority: '0.7', changefreq: 'monthly' },
+      { path: '/why-rudheeras', priority: '0.7', changefreq: 'monthly' },
+      { path: '/contact', priority: '0.8', changefreq: 'monthly' },
     ];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${xmlEscape(u)}</loc></url>`)
+    const productEntries = store.products.map((item) => ({
+      path: `/products/${encodeURIComponent(item.slug)}`,
+      priority: '0.8',
+      changefreq: 'weekly',
+    }));
+    const entries = [...staticEntries, ...productEntries];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries
+      .map(
+        (e) =>
+          `  <url><loc>${xmlEscape(`${base}${e.path}`)}</loc><changefreq>${e.changefreq}</changefreq><priority>${e.priority}</priority></url>`
+      )
       .join('\n')}\n</urlset>\n`;
     res.type('application/xml').send(xml);
   });
